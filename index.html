@@ -6552,23 +6552,38 @@
             <div class="field-grid">
               <div class="field">
                 <label>Nombre y apellido*</label
-                ><input type="text" placeholder="María González" required />
+                ><input
+                  type="text"
+                  name="nombreApellido"
+                  placeholder="María González"
+                  required
+                />
               </div>
               <div class="field">
                 <label>DNI / CUIT*</label
-                ><input type="text" placeholder="20-12345678-9" required />
+                ><input
+                  type="text"
+                  name="dniCuit"
+                  placeholder="20-12345678-9"
+                  required
+                />
               </div>
               <div class="field full">
                 <label>Dirección de entrega*</label
                 ><input
                   type="text"
+                  name="direccionEntrega"
                   placeholder="Av. Corrientes 1234, CABA"
                   required
                 />
               </div>
               <div class="field full">
                 <label>Mail</label
-                ><input type="email" placeholder="vos@empresa.com" />
+                ><input
+                  type="email"
+                  name="mail"
+                  placeholder="vos@empresa.com"
+                />
               </div>
             </div>
           </div>
@@ -6581,19 +6596,31 @@
             <div class="field-grid">
               <div class="field">
                 <label>Cantidad de bultos*</label
-                ><input type="number" placeholder="3" min="1" required />
+                ><input
+                  type="number"
+                  name="cantidadBultos"
+                  placeholder="3"
+                  min="1"
+                  required
+                />
               </div>
               <div class="field">
                 <label>Breve detalle de la mercadería*</label
                 ><input
                   type="text"
+                  name="detalleMercaderia"
                   placeholder="Caja con ropa, repuestos, etc."
                   required
                 />
               </div>
               <div class="field">
                 <label>Medidas aproximadas (cm)*</label
-                ><input type="text" placeholder="50 × 40 × 30" required />
+                ><input
+                  type="text"
+                  name="medidas"
+                  placeholder="50 × 40 × 30"
+                  required
+                />
               </div>
               <div class="field">
                 <label
@@ -6601,15 +6628,25 @@
                   <span style="color: var(--ink-3); font-weight: 500"
                     >(subtotal sin impuestos)</span
                   ></label
-                ><input type="text" placeholder="$ 0" />
+                ><input type="text" name="valorDeclarado" placeholder="$ 0" />
               </div>
               <div class="field">
                 <label>Origen*</label
-                ><input type="text" placeholder="Ciudad / provincia" required />
+                ><input
+                  type="text"
+                  name="origen"
+                  placeholder="Ciudad / provincia"
+                  required
+                />
               </div>
               <div class="field">
                 <label>Destino*</label
-                ><input type="text" placeholder="Ciudad / provincia" required />
+                ><input
+                  type="text"
+                  name="destino"
+                  placeholder="Ciudad / provincia"
+                  required
+                />
               </div>
             </div>
           </div>
@@ -6621,14 +6658,19 @@
             </div>
             <div class="radio-group">
               <label class="radio"
-                ><input type="radio" name="modo" checked /><span
-                  >Retiramos en domicilio</span
-                ></label
+                ><input
+                  type="radio"
+                  name="modo"
+                  value="Retiramos en domicilio"
+                  checked
+                /><span>Retiramos en domicilio</span></label
               >
               <label class="radio"
-                ><input type="radio" name="modo" /><span
-                  >Entrego en depósito</span
-                ></label
+                ><input
+                  type="radio"
+                  name="modo"
+                  value="Entrego en depósito"
+                /><span>Entrego en depósito</span></label
               >
             </div>
           </div>
@@ -6962,9 +7004,41 @@
         quoteToast && quoteToast.classList.remove("show");
         clearTimeout(toastTimer);
       }
+
+      function getWhatsAppQuoteUrl(form) {
+        const formData = new FormData(form);
+        const getValue = (key) => (formData.get(key) || "").toString().trim();
+        const lines = [
+          "Hola, quiero solicitar una cotización para un envío.",
+          "",
+          "Datos del cliente:",
+          `- Nombre y apellido: ${getValue("nombreApellido")}`,
+          `- DNI / CUIT: ${getValue("dniCuit")}`,
+          `- Dirección de entrega: ${getValue("direccionEntrega")}`,
+          `- Mail: ${getValue("mail") || "No informado"}`,
+          "",
+          "Información del envío:",
+          `- Cantidad de bultos: ${getValue("cantidadBultos")}`,
+          `- Detalle: ${getValue("detalleMercaderia")}`,
+          `- Medidas aproximadas: ${getValue("medidas")}`,
+          `- Valor declarado: ${getValue("valorDeclarado") || "No informado"}`,
+          `- Origen: ${getValue("origen")}`,
+          `- Destino: ${getValue("destino")}`,
+          "",
+          "Despacho:",
+          `- Modalidad: ${getValue("modo")}`,
+        ];
+        return `https://wa.me/5493385442979?text=${encodeURIComponent(lines.join("\n"))}`;
+      }
+
       quoteForm &&
         quoteForm.addEventListener("submit", (e) => {
           e.preventDefault();
+          const waUrl = getWhatsAppQuoteUrl(quoteForm);
+          const popup = window.open(waUrl, "_blank", "noopener");
+          if (!popup) {
+            window.location.href = waUrl;
+          }
           showToast();
           quoteForm.reset();
         });
