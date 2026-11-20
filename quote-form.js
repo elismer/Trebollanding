@@ -337,12 +337,33 @@
   });
   $('#qfBack').addEventListener('click', () => { show(vEdit); scrollToEl(form); });
 
-  let failNext = /[?&]simular=error/.test(location.search);
-  function enviarSolicitud(payload) {
-    return new Promise((res, rej) => setTimeout(() => {
-      if (failNext) { failNext = false; rej(new Error('network')); }
-      else res({ id: 'ET-' + String(Date.now()).slice(-6) });
-    }, 1600));
+    async function enviarSolicitud(p) {
+    const id = 'ET-' + String(Date.now()).slice(-6);
+    const r = await fetch('https://formsubmit.co/ajax/hola@expresoeltrebol.com.ar', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      body: JSON.stringify({
+        _subject: 'Nueva cotización ' + id + ' — ' + p.cliente.nombre,
+        _template: 'table',
+        _captcha: 'false',
+        _replyto: p.cliente.mail || '',
+        'N.º': id,
+        Origen: p.origen,
+        Destino: p.destino,
+        Bultos: p.bultos.map(b => b.cantidad + ' x ' + b.largoCm + '×' + b.anchoCm + '×' + b.altoCm + ' cm, ' + b.pesoKg + ' kg').join(' | '),
+        Mercadería: p.mercaderia,
+        'Valor declarado': p.valorDeclarado,
+        Modalidad: p.modalidad,
+        Retiro: p.retiro ? [p.retiro.calle, p.retiro.numero, p.retiro.piso, p.retiro.localidad, p.retiro.provincia].filter(Boolean).join(', ') : '—',
+        Nombre: p.cliente.nombre,
+        'DNI/CUIT': p.cliente.dniCuit,
+        Teléfono: p.cliente.telefono,
+        Mail: p.cliente.mail,
+        'Entrega en destino': p.cliente.direccionEntrega
+      })
+    });
+    if (!r.ok) throw new Error('network');
+    return { id };
   }
   function payload() {
     return {
