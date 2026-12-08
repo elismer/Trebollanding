@@ -337,16 +337,23 @@
   });
   $('#qfBack').addEventListener('click', () => { show(vEdit); scrollToEl(form); });
 
-    async function enviarSolicitud(p) {
+  const WEB3FORMS_KEY = '59ef4cc9-7b34-45d0-937e-e0a3cf2dec54';
+  async function enviarSolicitud(p) {
     const id = 'ET-' + String(Date.now()).slice(-6);
-    const r = await fetch('https://formsubmit.co/ajax/hola@expresoeltrebol.com.ar', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-      body: JSON.stringify({
-        _subject: 'Nueva cotización ' + id + ' — ' + p.cliente.nombre,
-        _template: 'table',
-        _captcha: 'false',
-        _replyto: p.cliente.mail || '',
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 30000);
+    const reply = p.cliente.mail ? { email: p.cliente.mail, replyto: p.cliente.mail } : {};
+    let r;
+    try {
+      r = await fetch('https://api.web3forms.com/submit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        signal: ctrl.signal,
+        body: JSON.stringify({
+        access_key: WEB3FORMS_KEY,
+        subject: 'Nueva cotización ' + id + ' — ' + p.cliente.nombre,
+        from_name: 'Web Expreso El Trébol',
+        ...reply,
         'N.º': id,
         Origen: p.origen,
         Destino: p.destino,
@@ -360,9 +367,17 @@
         Teléfono: p.cliente.telefono,
         Mail: p.cliente.mail,
         'Entrega en destino': p.cliente.direccionEntrega
-      })
-    });
-    if (!r.ok) throw new Error('network');
+        })
+      });
+      let data;
+      try { data = await r.json(); } catch (_) { throw new Error('respuesta no válida (' + r.status + ')'); }
+      if (!r.ok || !data || data.success !== true) throw new Error('web3forms ' + r.status + ': ' + (data && data.message || 'error'));
+    } catch (e) {
+      if (e && e.name === 'AbortError') throw new Error('timeout');
+      throw e;
+    } finally {
+      clearTimeout(timer);
+    }
     return { id };
   }
   function payload() {
